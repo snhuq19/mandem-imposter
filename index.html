@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1020">
+<title>Mandem Imposter</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+  <!-- SETUP -->
+  <section id="setup" class="screen">
+    <header class="logo">
+      <div class="lineup" aria-hidden="true">
+        <div class="mug sm"><div class="hd"></div><div class="bd"></div></div>
+        <div class="mug sm"><div class="hd"></div><div class="bd"></div></div>
+        <div class="mug sm sus"><div class="hd"></div><div class="bd"></div><span>?</span></div>
+        <div class="mug sm"><div class="hd"></div><div class="bd"></div></div>
+      </div>
+      <h1>MANDEM<br><span>IMPOSTER</span></h1>
+    </header>
+
+    <div class="panel">
+      <h2>Players</h2>
+      <form class="row" id="addForm">
+        <input id="nameInput" placeholder="Add a player" maxlength="14" autocomplete="off">
+        <button type="submit" class="btn small">Add</button>
+      </form>
+      <ul class="list" id="playerList"></ul>
+      <p class="note" id="playerNote"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Game</h2>
+
+      <label>Word packs</label>
+      <div class="dropdown" id="packs">
+        <button type="button" class="select" id="packsBtn"></button>
+        <div class="dropdown-panel hidden" id="packsPanel"></div>
+      </div>
+      <button type="button" class="link" id="editMandem">Edit Mandem pack</button>
+
+      <label>Mode</label>
+      <div class="segmented" id="mode">
+        <button type="button" data-mode="classic">Classic</button>
+        <button type="button" data-mode="similar">Similar word</button>
+      </div>
+      <p class="note" id="modeNote"></p>
+
+      <div class="row two">
+        <div>
+          <label for="imposters">Imposters</label>
+          <select id="imposters"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        </div>
+        <div id="hintWrap">
+          <label for="hint">Imposter hint</label>
+          <select id="hint">
+            <option value="related">Related hint</option>
+            <option value="category">Category</option>
+            <option value="none">No hint</option>
+          </select>
+        </div>
+      </div>
+
+      <details id="customWrap">
+        <summary>Custom words <span class="note" id="customCount"></span></summary>
+        <p class="note">One per line. Add a similar word and hint with slashes if you want:<br><i>Nando's / Wingstop / Peri peri</i></p>
+        <textarea id="custom" rows="4" placeholder="Nando's / Wingstop / Peri peri"></textarea>
+      </details>
+
+      <p class="error" id="setupError"></p>
+      <button type="button" class="btn" id="startBtn">Start game</button>
+    </div>
+  </section>
+
+  <!-- PASS THE PHONE -->
+  <section id="pass" class="screen hidden">
+    <p class="step" id="passStep"></p>
+    <p class="lead" id="passLead"></p>
+    <div class="card-stage">
+      <button type="button" class="card" id="card" aria-label="Tap to flip your card">
+        <div class="card-inner">
+          <div class="face back" id="cardBack"></div>
+          <div class="face front" id="cardFront"></div>
+        </div>
+      </button>
+    </div>
+    <p class="note center" id="tapNote">Tap the card to flip it</p>
+    <button type="button" class="btn hidden" id="passBtn">Pass to next</button>
+  </section>
+
+  <!-- INTERROGATION -->
+  <section id="game" class="screen hidden">
+    <div class="scene" id="gameScene"></div>
+    <h2 class="interro">INTERROGATION</h2>
+    <p class="note center">in progress</p>
+    <div class="first">
+      <p class="note center">First up</p>
+      <p class="first-name" id="firstName"></p>
+      <p class="note center">Then go round clockwise</p>
+    </div>
+    <button type="button" class="btn danger bottom" id="revealBtn">Reveal imposter</button>
+  </section>
+
+  <!-- SUSPENSE -->
+  <section id="suspense" class="screen hidden">
+    <div class="scene" id="suspenseScene"></div>
+    <h2 class="center">The imposter is...</h2>
+    <div class="dots"><span></span><span></span><span></span></div>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="reveal" class="screen hidden">
+    <p class="step" id="revealMode"></p>
+    <div class="reveal-mugs" id="revealMugs"></div>
+    <p class="reveal-name" id="revealName"></p>
+    <p class="note center" id="revealSub"></p>
+    <div id="revealWords"></div>
+    <div class="bottom">
+      <button type="button" class="btn" id="nextRound">Next round</button>
+      <button type="button" class="btn ghost" id="changeSetup">Change players or settings</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<script src="words.js"></script>
+<script src="mandem.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
