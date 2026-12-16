@@ -18,7 +18,7 @@ A pass-and-play party game for one phone and 3+ players. Everyone gets the secre
 
 Mandem, Food, Drinks, Fast Food & Restaurants, Places, Countries & Cities, Animals, Jobs, Everyday Objects, Sports, Hobbies & Activities, Video Games, Brands, Vehicles. Tick **Random** for all of them.
 
-- **Mandem pack:** starter words live in `mandem.js`. Words added in the app are saved on that phone. Use **Share or import a list** to copy them to someone else's phone.
+- **Mandem pack:** locked behind a password. Enter it when the game opens (or tap **Unlock Mandem pack**), or skip and play the other packs. Words added in the app are saved on that phone.
 - **Custom words:** type one-off words on the setup screen, one per line: `word / similar word / hint` (the last two are optional).
 
 ## Running it
@@ -33,5 +33,6 @@ No build step. Open `index.html`, or use the GitHub Pages link for this repo.
 | `style.css` | Look and animations |
 | `app.js` | Game logic |
 | `words.js` | Standard packs: `[word, similar word, hint]` |
-| `mandem.js` | Mandem starter pack |
+| `mandem.js` | Mandem pack, encrypted |
+| `tools/lock-mandem.mjs` | Re-encrypts the Mandem pack |
 | `PLAN.md` | Design decisions |

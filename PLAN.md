@@ -18,7 +18,7 @@
 ## Word packs
 - Mandem (custom), Food, Drinks, Fast Food & Restaurants, Places, Countries & Cities, Animals, Jobs, Everyday Objects, Sports, Hobbies & Activities, Video Games, Brands, Vehicles.
 - Each word has a similar word (for Similar word mode) and a related hint (for Classic).
-- Mandem pack: starter list in the repo (`mandem.js`) plus words added on the phone, with copy/import to share between phones. The repo is public, so keep private jokes on the phone.
+- Mandem pack: encrypted in the repo (`mandem.js`). A password pop-up on open unlocks it; Skip plays without it. Several passwords can unlock it, case-insensitive. Passwords and plain words are never committed.
 - Mandem or custom words with no similar word use another word from the same pack.
 - No word repeats until every word in the chosen packs has been played.
 

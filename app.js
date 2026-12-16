@@ -7,6 +7,9 @@
     players: [],
     settings: { packs: ["Food", "Places", "Animals"], mode: "classic", imposters: 1, hint: "related", custom: "" },
     mandemAdded: [],   // [word, similar, hint] added on this phone
+    mandemPw: "",      // password that unlocked the Mandem pack on this phone
+    mandemUnlocked: null,
+    lockPrompted: false,
     used: {},          // words already played, so nothing repeats until a pack runs out
     round: null,
     screen: "setup",
@@ -32,19 +35,21 @@
   const maxImposters = n => Math.max(1, Math.min(3, Math.floor((n - 1) / 2)));
 
   const PACKS = window.PACKS || {};
-  const PACK_NAMES = ["Mandem", ...Object.keys(PACKS)];
+  const LOCKED = window.MANDEM_LOCKED || null;
+  const hasMandem = () => !LOCKED || !!S.mandemUnlocked;
+  const packNames = () => (hasMandem() ? ["Mandem", ...Object.keys(PACKS)] : Object.keys(PACKS));
 
   const parseLine = line => {
     const [w, d, h] = line.split("/").map(x => x.trim());
     return w ? [w, d || "", h || ""] : null;
   };
-  const mandemWords = () => [...(window.MANDEM || []), ...S.mandemAdded];
+  const mandemWords = () => [...(S.mandemUnlocked || []), ...S.mandemAdded];
   const packWords = name => (name === "Mandem" ? mandemWords() : PACKS[name] || []);
   const customWords = () => S.settings.custom.split("\n").map(parseLine).filter(Boolean);
 
   function buildPool() {
     const pool = [];
-    for (const name of S.settings.packs) for (const [w, d, h] of packWords(name)) pool.push({ cat: name, w, d, h });
+    for (const name of S.settings.packs.filter(p => packNames().includes(p))) for (const [w, d, h] of packWords(name)) pool.push({ cat: name, w, d, h });
     for (const [w, d, h] of customWords()) pool.push({ cat: "Custom", w, d, h });
     return pool;
   }
@@ -114,11 +119,12 @@
     $("custom").value = S.settings.custom;
     const c = customWords().length;
     $("customCount").textContent = c ? `(${c})` : "";
-    $("editMandem").textContent = `Edit Mandem pack (${mandemWords().length} words)`;
+    $("editMandem").textContent = hasMandem() ? `Edit Mandem pack (${mandemWords().length} words)` : "Unlock Mandem pack";
   }
 
   function renderPacks() {
-    const sel = S.settings.packs;
+    const PACK_NAMES = packNames();
+    const sel = S.settings.packs.filter(p => PACK_NAMES.includes(p));
     const all = PACK_NAMES.every(p => sel.includes(p));
     $("packsBtn").textContent = !sel.length ? "Pick packs" : all ? "Random (all packs)"
       : sel.length <= 2 ? sel.join(", ") : `${sel.slice(0, 2).join(", ")} +${sel.length - 2}`;
@@ -149,6 +155,7 @@
   document.addEventListener("click", e => { if (!$("packs").contains(e.target)) $("packsPanel").classList.add("hidden"); });
   $("packsPanel").addEventListener("change", e => {
     const p = e.target.dataset.pack;
+    const PACK_NAMES = packNames();
     if (p === "*") S.settings.packs = e.target.checked ? [...PACK_NAMES] : [];
     else if (e.target.checked) S.settings.packs = PACK_NAMES.filter(x => x === p || S.settings.packs.includes(x));
     else S.settings.packs = S.settings.packs.filter(x => x !== p);
@@ -172,7 +179,7 @@
 
   // ---------- mandem editor ----------
   function openMandem() {
-    const starter = window.MANDEM || [];
+    const starter = S.mandemUnlocked || [];
     const line = ([w, d, h]) => `${esc(w)}${d ? ` <small>/ ${esc(d)}</small>` : ""}${h ? ` <small>· ${esc(h)}</small>` : ""}`;
     openModal(`
       <h2>Mandem pack</h2>
@@ -227,7 +234,53 @@
     });
     $("mClose").addEventListener("click", () => { closeModal(); renderSetup(); });
   }
-  $("editMandem").addEventListener("click", openMandem);
+  $("editMandem").addEventListener("click", () => (hasMandem() ? openMandem() : openUnlock()));
+
+  // ---------- mandem lock ----------
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function decryptMandem(pw) {
+    try {
+      const enc = new TextEncoder(), sub = crypto.subtle;
+      const base = await sub.importKey("raw", enc.encode(pw.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+      const kek = await sub.deriveKey({ name: "PBKDF2", salt: b64(LOCKED.salt), iterations: LOCKED.iter, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      for (const k of LOCKED.keys) {
+        let raw;
+        try { raw = await sub.decrypt({ name: "AES-GCM", iv: b64(k.iv) }, kek, b64(k.k)); } catch (e) { continue; }
+        const dk = await sub.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        const pt = await sub.decrypt({ name: "AES-GCM", iv: b64(LOCKED.iv) }, dk, b64(LOCKED.ct));
+        return JSON.parse(new TextDecoder().decode(pt));
+      }
+    } catch (e) { /* wrong password or no crypto support */ }
+    return null;
+  }
+
+  function openUnlock() {
+    openModal(`
+      <h2>Mandem pack</h2>
+      <p class="note">Got the password? Enter it to unlock the Mandem pack. No password? Skip and play the other packs.</p>
+      <form id="lockForm">
+        <input id="lockPw" type="password" placeholder="Password" autocomplete="off" autocapitalize="none" style="margin-top:12px">
+        <p class="error" id="lockErr"></p>
+        <button type="submit" class="btn" id="lockGo">Unlock</button>
+      </form>
+      <button type="button" class="btn ghost" id="lockSkip">Skip</button>`);
+    $("lockPw").focus();
+    $("lockForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const pw = $("lockPw").value;
+      if (!pw.trim()) return;
+      $("lockGo").textContent = "Checking...";
+      const words = await decryptMandem(pw);
+      if (!words) { $("lockGo").textContent = "Unlock"; $("lockErr").textContent = "Not on the list. Try again."; return; }
+      S.mandemPw = pw.trim().toLowerCase();
+      S.mandemUnlocked = words;
+      S.lockPrompted = true;
+      if (!S.settings.packs.includes("Mandem")) S.settings.packs.unshift("Mandem");
+      save(); closeModal(); renderSetup();
+    });
+    $("lockSkip").addEventListener("click", () => { S.lockPrompted = true; save(); closeModal(); });
+  }
 
   // ---------- modal ----------
   function openModal(html) { $("modalBox").innerHTML = html; $("modal").classList.remove("hidden"); }
@@ -403,5 +456,17 @@
   // ---------- boot ----------
   if (S.screen !== "setup" && !S.round) S.screen = "setup";
   if (S.screen === "suspense") S.screen = "reveal";
+  if (!LOCKED) { S.mandemUnlocked = null; }
   render();
+  if (LOCKED && S.mandemPw) {
+    // refresh in case the pack changed since this phone unlocked it
+    decryptMandem(S.mandemPw).then(words => {
+      S.mandemUnlocked = words;
+      if (!words) S.mandemPw = "";
+      save();
+      if (S.screen === "setup") renderSetup();
+    });
+  } else if (LOCKED && !S.mandemUnlocked && !S.lockPrompted && S.screen === "setup") {
+    openUnlock();
+  }
 })();
