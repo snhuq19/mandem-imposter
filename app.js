@@ -5,7 +5,7 @@
   const KEY = "mandem-imposter-v1";
   const DEFAULTS = {
     players: [],
-    settings: { packs: ["Food", "Places", "Animals"], mode: "classic", imposters: 1, hint: "related", custom: "" },
+    settings: { packs: ["Food", "Places", "Animals"], mode: "classic", imposters: 1, hint: "related", custom: "", perPack: 25 },
     mandemAdded: [],   // [word, similar, hint] added on this phone
     mandemPw: "",      // password that unlocked the Mandem pack on this phone
     mandemUnlocked: null,
@@ -47,9 +47,20 @@
   const packWords = name => (name === "Mandem" ? mandemWords() : PACKS[name] || []);
   const customWords = () => S.settings.custom.split("\n").map(parseLine).filter(Boolean);
 
+  const MAX_PER_PACK = 25;
   function buildPool() {
     const pool = [];
-    for (const name of S.settings.packs.filter(p => packNames().includes(p))) for (const [w, d, h] of packWords(name)) pool.push({ cat: name, w, d, h });
+    const per = Math.min(MAX_PER_PACK, Math.max(1, S.settings.perPack || MAX_PER_PACK));
+    for (const name of S.settings.packs.filter(p => packNames().includes(p))) {
+      let words = packWords(name);
+      if (name !== "Mandem" && words.length > per) {
+        // take a random handful per category, preferring words not played yet
+        const fresh = shuffle(words.filter(([w]) => !S.used[`${name}|${w}`]));
+        const old = shuffle(words.filter(([w]) => S.used[`${name}|${w}`]));
+        words = [...fresh, ...old].slice(0, per);
+      }
+      for (const [w, d, h] of words) pool.push({ cat: name, w, d, h });
+    }
     for (const [w, d, h] of customWords()) pool.push({ cat: "Custom", w, d, h });
     return pool;
   }
@@ -116,6 +127,7 @@
     $("hintWrap").classList.toggle("hidden", S.settings.mode !== "classic");
     $("hint").value = S.settings.hint;
 
+    $("perPack").value = S.settings.perPack;
     $("custom").value = S.settings.custom;
     const c = customWords().length;
     $("customCount").textContent = c ? `(${c})` : "";
@@ -175,6 +187,20 @@
     $("customCount").textContent = c ? `(${c})` : "";
     save();
   });
+  $("perPack").addEventListener("input", e => {
+    const v = Math.round(+e.target.value);
+    if (!e.target.value || v < 1 || v > MAX_PER_PACK) {
+      $("perPackNote").textContent = `Pick a number from 1 to ${MAX_PER_PACK}.`;
+      $("perPackNote").classList.add("error");
+      return;
+    }
+    $("perPackNote").textContent = "Limit is 25 max. Lower it so the Mandem pack comes up more often.";
+    $("perPackNote").classList.remove("error");
+    S.settings.perPack = v;
+    save();
+  });
+  $("perPack").addEventListener("blur", () => { $("perPack").value = S.settings.perPack; $("perPackNote").classList.remove("error");
+    $("perPackNote").textContent = "Limit is 25 max. Lower it so the Mandem pack comes up more often."; });
   $("startBtn").addEventListener("click", startRound);
 
   // ---------- mandem editor ----------
@@ -305,9 +331,17 @@
 
     // pick a word that hasn't been played yet
     const keyOf = e => `${e.cat}|${e.w}`;
-    let fresh = pool.filter(e => !S.used[keyOf(e)]);
-    if (!fresh.length) { pool.forEach(e => delete S.used[keyOf(e)]); fresh = pool; }
-    const entry = pick(fresh);
+    // a category that's fully played refills on its own, so small packs keep coming up
+    for (const cat of new Set(pool.map(e => e.cat))) {
+      const inCat = pool.filter(e => e.cat === cat);
+      if (inCat.every(e => S.used[keyOf(e)])) {
+        inCat.forEach(e => delete S.used[keyOf(e)]);
+        packWords(cat).forEach(([w]) => delete S.used[`${cat}|${w}`]);
+      }
+    }
+    // pick a category weighted by its size, then a word from it that hasn't been played
+    const cat = pick(pool).cat;
+    const entry = pick(pool.filter(e => e.cat === cat && !S.used[keyOf(e)]));
     S.used[keyOf(entry)] = 1;
 
     let decoy = entry.d;

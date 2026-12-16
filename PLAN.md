@@ -10,6 +10,7 @@
 - Logo: police lineup of four mugshots (one red with a "?") over "MANDEM IMPOSTER".
 - Players: add/remove, remembered between games.
 - Word packs: multi-select dropdown. Mandem first, Random (all packs) at the bottom.
+- Words per category: 1–25 (default 25). Lower it so the Mandem pack comes up more often. Mandem and custom words always use all of theirs.
 - Mode: Classic or Similar word.
 - Imposters: 1–3, always fewer than half the players.
 - Imposter hint (Classic only): related hint, category, or none. Words with no related hint fall back to the category.
@@ -20,7 +21,7 @@
 - Each word has a similar word (for Similar word mode) and a related hint (for Classic).
 - Mandem pack: encrypted in the repo (`mandem.js`). A password pop-up on open unlocks it; Skip plays without it. Several passwords can unlock it, case-insensitive. Passwords and plain words are never committed.
 - Mandem or custom words with no similar word use another word from the same pack.
-- No word repeats until every word in the chosen packs has been played.
+- The game picks a category weighted by how many words it brings, then a word from it that hasn't been played. Each category refills on its own once all its words are used.
 
 ## Card pass
 - Card back: mugshot (height lines, silhouette, name plate with the player's name).
