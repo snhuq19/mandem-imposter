@@ -123,7 +123,7 @@
     $("packsBtn").textContent = !sel.length ? "Pick packs" : all ? "Random (all packs)"
       : sel.length <= 2 ? sel.join(", ") : `${sel.slice(0, 2).join(", ")} +${sel.length - 2}`;
     $("packsPanel").innerHTML =
-      PACK_NAMES.map(p => `<label><input type="checkbox" data-pack="${esc(p)}" ${sel.includes(p) ? "checked" : ""}>${p === "Mandem" ? "🔥 Mandem" : esc(p)}<small>${packWords(p).length}</small></label>`).join("") +
+      PACK_NAMES.map(p => `<label><input type="checkbox" data-pack="${esc(p)}" ${sel.includes(p) ? "checked" : ""}>${esc(p)}<small>${packWords(p).length}</small></label>`).join("") +
       `<hr><label><input type="checkbox" data-pack="*" ${all ? "checked" : ""}>🎲 Random (all packs)</label>`;
   }
 
@@ -175,7 +175,7 @@
     const starter = window.MANDEM || [];
     const line = ([w, d, h]) => `${esc(w)}${d ? ` <small>/ ${esc(d)}</small>` : ""}${h ? ` <small>· ${esc(h)}</small>` : ""}`;
     openModal(`
-      <h2>🔥 Mandem pack</h2>
+      <h2>Mandem pack</h2>
       <p class="note">Your own words and inside jokes. Similar word and hint are optional.</p>
       <form id="mForm">
         <input id="mWord" placeholder="Word" maxlength="40" autocomplete="off" style="margin-top:12px">

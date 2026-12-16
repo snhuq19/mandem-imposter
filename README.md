@@ -16,7 +16,7 @@ A pass-and-play party game for one phone and 3+ players. Everyone gets the secre
 
 ## Word packs
 
-🔥 Mandem, Food, Drinks, Fast Food & Restaurants, Places, Countries & Cities, Animals, Jobs, Everyday Objects, Sports, Hobbies & Activities, Video Games, Brands, Vehicles. Tick **Random** for all of them.
+Mandem, Food, Drinks, Fast Food & Restaurants, Places, Countries & Cities, Animals, Jobs, Everyday Objects, Sports, Hobbies & Activities, Video Games, Brands, Vehicles. Tick **Random** for all of them.
 
 - **Mandem pack:** starter words live in `mandem.js`. Words added in the app are saved on that phone. Use **Share or import a list** to copy them to someone else's phone.
 - **Custom words:** type one-off words on the setup screen, one per line: `word / similar word / hint` (the last two are optional).
