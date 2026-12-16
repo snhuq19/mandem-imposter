@@ -48,21 +48,36 @@
   const customWords = () => S.settings.custom.split("\n").map(parseLine).filter(Boolean);
 
   const MAX_PER_PACK = 25;
+  const perPack = () => Math.min(MAX_PER_PACK, Math.max(1, S.settings.perPack || MAX_PER_PACK));
+  const activePacks = () => S.settings.packs.filter(p => packNames().includes(p));
+  const keyOf = e => `${e.cat}|${e.w}`;
+
+  // every word in the chosen packs (used to look words up and find similar words)
   function buildPool() {
     const pool = [];
-    const per = Math.min(MAX_PER_PACK, Math.max(1, S.settings.perPack || MAX_PER_PACK));
-    for (const name of S.settings.packs.filter(p => packNames().includes(p))) {
-      let words = packWords(name);
-      if (name !== "Mandem" && words.length > per) {
-        // take a random handful per category, preferring words not played yet
-        const fresh = shuffle(words.filter(([w]) => !S.used[`${name}|${w}`]));
-        const old = shuffle(words.filter(([w]) => S.used[`${name}|${w}`]));
-        words = [...fresh, ...old].slice(0, per);
-      }
-      for (const [w, d, h] of words) pool.push({ cat: name, w, d, h });
-    }
+    for (const name of activePacks()) for (const [w, d, h] of packWords(name)) pool.push({ cat: name, w, d, h });
     for (const [w, d, h] of customWords()) pool.push({ cat: "Custom", w, d, h });
     return pool;
+  }
+
+  // The deck: up to `perPack` words from each normal pack, plus all Mandem and custom words.
+  // Words are drawn at random and never repeat until the whole deck is played, then it reshuffles.
+  // Changing packs, the limit or custom words starts a new deck.
+  const deckSig = () => JSON.stringify([[...activePacks()].sort(), perPack(), S.settings.custom, mandemWords().length]);
+  function buildDeck() {
+    const keys = [];
+    for (const name of activePacks()) {
+      let words = packWords(name);
+      if (name !== "Mandem" && words.length > perPack()) {
+        // next deck gets words this pack hasn't given yet
+        let fresh = words.filter(([w]) => !S.used[`${name}|${w}`]);
+        if (fresh.length < perPack()) { words.forEach(([w]) => delete S.used[`${name}|${w}`]); fresh = words; }
+        words = shuffle(fresh).slice(0, perPack());
+      }
+      keys.push(...words.map(([w]) => `${name}|${w}`));
+    }
+    keys.push(...customWords().map(([w]) => `Custom|${w}`));
+    return keys;
   }
 
   // ---------- markup bits ----------
@@ -194,13 +209,13 @@
       $("perPackNote").classList.add("error");
       return;
     }
-    $("perPackNote").textContent = "Limit is 25 max. Lower it so the Mandem pack comes up more often.";
+    $("perPackNote").textContent = "Limit is 25 max.";
     $("perPackNote").classList.remove("error");
     S.settings.perPack = v;
     save();
   });
   $("perPack").addEventListener("blur", () => { $("perPack").value = S.settings.perPack; $("perPackNote").classList.remove("error");
-    $("perPackNote").textContent = "Limit is 25 max. Lower it so the Mandem pack comes up more often."; });
+    $("perPackNote").textContent = "Limit is 25 max."; });
   $("startBtn").addEventListener("click", startRound);
 
   // ---------- mandem editor ----------
@@ -329,19 +344,15 @@
     }
     $("setupError").textContent = "";
 
-    // pick a word that hasn't been played yet
-    const keyOf = e => `${e.cat}|${e.w}`;
-    // a category that's fully played refills on its own, so small packs keep coming up
-    for (const cat of new Set(pool.map(e => e.cat))) {
-      const inCat = pool.filter(e => e.cat === cat);
-      if (inCat.every(e => S.used[keyOf(e)])) {
-        inCat.forEach(e => delete S.used[keyOf(e)]);
-        packWords(cat).forEach(([w]) => delete S.used[`${cat}|${w}`]);
-      }
+    // draw the next word from the deck
+    const sig = deckSig();
+    if (!S.deck || S.deck.sig !== sig || !S.deck.left.length) S.deck = { sig, left: buildDeck() };
+    let entry = null;
+    while (!entry && S.deck.left.length) {
+      const k = S.deck.left.splice(rand(S.deck.left.length), 1)[0];
+      entry = pool.find(e => keyOf(e) === k);
     }
-    // pick a category weighted by its size, then a word from it that hasn't been played
-    const cat = pick(pool).cat;
-    const entry = pick(pool.filter(e => e.cat === cat && !S.used[keyOf(e)]));
+    if (!entry) { S.deck = { sig, left: buildDeck() }; entry = pick(pool); }
     S.used[keyOf(entry)] = 1;
 
     let decoy = entry.d;
